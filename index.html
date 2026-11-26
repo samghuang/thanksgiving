@@ -1,0 +1,423 @@
+<title>Turkey Reheat Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday app on an occasion: quiet, elegant autumn
+   IDEA a native kitchen app: one step per screen, a status pill that always shows oven time and thigh temp
+   PICTURE a fine-line thermometer dial whose arc fills in the zone colour toward 165°F
+   COLOUR oat ground, ivory surfaces, espresso ink, persimmon-rust primary, ochre and sage as zone colours
+   TYPE Fraunces (titles, numbers) + Inter (UI)
+   LAYOUT phone: sticky top bar + pill, one view at a time, thumb action bar, bottom tab bar; desktop: step + photo left, thermometer rail right */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4eee5,#14100d);--surface:light-dark(#fffbf5,#1f1814);--sunk:light-dark(#ece4d8,#2a211b);--ink:light-dark(#2a1f19,#f2e8dc);--soft:light-dark(#7b6b5f,#b0a091);--line:light-dark(#e3d8ca,#372a22);
+--rust:light-dark(#a4462a,#e57d55);--rustink:light-dark(#fff8f2,#1b0f09);--ochre:light-dark(#b07d22,#e2ae58);--sage:light-dark(#566b47,#9bb487);--slate:light-dark(#6b8394,#97b1c2);
+--shadow:0 1px 2px rgb(60 35 20/.06),0 8px 24px rgb(60 35 20/.06);--serif:Fraunces,Georgia,serif;--tabh:64px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+.gut{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px;border-bottom:1px solid transparent}
+.bar.scrolled{border-bottom-color:var(--line)}
+.bar .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-family:var(--serif);font-size:20px;font-weight:500;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand svg{color:var(--rust)}
+.pill{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px 7px 11px;font-size:14px;box-shadow:var(--shadow);white-space:nowrap}
+.pill b{font-weight:600;font-variant-numeric:tabular-nums}
+.pill i{width:1px;height:14px;background:var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--soft)}
+.dot.live{background:var(--rust);box-shadow:0 0 0 0 var(--rust);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+/* toast */
+.toast{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);width:min(440px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 14px 14px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 40px rgb(0 0 0/.25);font-size:15px}
+.toast span{flex:1}
+.toast button{border:0;background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg);border-radius:12px;padding:9px 14px;font-weight:600}
+/* views */
+.views{max-width:1180px;margin:0 auto;padding-top:8px;padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 24px)}
+.view{display:grid;gap:16px;align-content:start}
+.app[data-tab=steps] #vCheck,.app[data-tab=steps] #vTemp,.app[data-tab=check] #vSteps,.app[data-tab=check] #vTemp,.app[data-tab=temp] #vSteps,.app[data-tab=temp] #vCheck{display:none}
+h2{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.1;letter-spacing:-.015em;margin:4px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:20px}
+.muted{color:var(--soft)}
+.small{font-size:14px}
+/* progress */
+.prog{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:10px;padding:6px 0}
+.segs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.segs span{height:4px;border-radius:2px;background:var(--line)}
+.segs .d{background:var(--sage)}.segs .c{background:var(--rust)}
+.prog .lbl{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+.prog .lbl b{color:var(--ink);font-weight:600}
+/* step card */
+.step{position:relative;overflow:hidden;padding:24px 22px 22px}
+.leaf{position:absolute;right:-18px;top:-14px;width:150px;height:150px;color:var(--ochre);opacity:.16;pointer-events:none}
+.when{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--rust);font-weight:500;background:color-mix(in srgb,var(--rust) 9%,transparent);padding:5px 11px;border-radius:999px}
+.step h3{font-family:var(--serif);font-weight:500;font-size:clamp(28px,7vw,36px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 12px;max-width:16ch}
+.step p{margin:0 0 12px;max-width:62ch}
+.step ul{list-style:none;padding:0;margin:4px 0 14px;display:grid;gap:10px}
+.step li{position:relative;padding-left:22px}
+.step li::before{content:"";position:absolute;left:2px;top:.6em;width:8px;height:8px;border-radius:50% 0;background:var(--ochre);transform:rotate(45deg)}
+.tip{background:var(--sunk);border-radius:16px;padding:14px 16px;font-size:15px;color:var(--soft);display:flex;gap:10px}
+.tip svg{flex:none;color:var(--ochre);margin-top:2px}
+.widget{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--bg)}
+.widget .v{font-family:var(--serif);font-size:30px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
+.linkrow{all:unset;box-sizing:border-box;cursor:pointer;margin-top:12px;display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--bg)}
+.linkrow .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--rust) 10%,transparent);color:var(--rust);flex:none}
+.linkrow b{display:block;font-weight:600}
+.linkrow .chev{margin-left:auto;color:var(--soft)}
+/* buttons */
+.btn{border:0;border-radius:16px;min-height:52px;padding:0 20px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--rust);color:var(--rustink)}
+.btn.sec{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:42px;border-radius:13px;padding:0 16px;font-size:15px}
+.btn:focus-visible,.prog:focus-visible,.linkrow:focus-visible,.tabs button:focus-visible,.pill:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+.actions{position:sticky;bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 10px);z-index:5;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px;margin:0 -10px;border-radius:24px;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.actions .btn.sec{width:52px;padding:0}
+/* dial + temp */
+.dialcard{display:grid;justify-items:center;gap:6px;padding:18px 20px 22px}
+.dial{width:min(100%,290px);aspect-ratio:1;position:relative}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.advice{text-align:center;font-size:16px;max-width:30ch;margin:0;font-weight:500}
+.clock{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.clock .t{font-family:var(--serif);font-size:42px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.track{position:relative;height:6px;border-radius:3px;background:var(--sunk);margin:20px 0 26px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--rust)}
+.mark{position:absolute;top:-5px;width:2px;height:16px;background:var(--sage);border-radius:1px}
+.tk{position:absolute;top:14px;font-size:12px;color:var(--soft);white-space:nowrap;transform:translateX(-50%)}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:12px}
+.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:0 16px;min-height:52px}
+.num input{all:unset;width:100%;font-family:var(--serif);font-size:24px;font-variant-numeric:tabular-nums}
+.num input::placeholder{color:var(--soft);opacity:.6}
+.num:focus-within{border-color:var(--rust)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);border-radius:13px;padding:3px;margin-top:12px}
+.seg label{text-align:center;padding:9px;border-radius:10px;font-size:15px;font-weight:500;cursor:pointer;color:var(--soft)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.1)}
+.seg label:has(input:focus-visible){outline:2px solid var(--rust)}
+.hist{list-style:none;margin:14px 0 0;padding:0}
+.hist li{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.hist b{font-family:var(--serif);font-weight:500;font-size:18px;font-variant-numeric:tabular-nums}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;margin-left:8px}
+.lbl2{font-weight:600;font-size:15px}
+/* photo */
+.frame{position:relative;border-radius:20px;overflow:hidden;background:var(--sunk);aspect-ratio:4/3;display:grid;place-items:center;text-align:center;border:1.5px dashed var(--line)}
+.frame.has{border-style:solid}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame.over{border-color:var(--rust)}
+.frame .ph{display:grid;gap:8px;justify-items:center;color:var(--soft);padding:20px;font-size:15px}
+.frame .ph svg{color:var(--ochre)}
+.scan{position:absolute;inset:0;background:linear-gradient(transparent 40%,rgb(255 240 220/.35) 50%,transparent 60%);background-size:100% 200%;animation:scan 1.8s linear infinite}
+@keyframes scan{from{background-position:0 -100%}to{background-position:0 100%}}
+.sel{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.sel select{font:inherit;font-size:16px;color:var(--ink);font-weight:500;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;max-width:100%}
+.btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px}
+.btnrow .btn{white-space:nowrap;padding:0 14px}
+.verdict{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.badge{font-size:13px;font-weight:600;padding:4px 11px;border-radius:999px}
+.res h4{font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.2;margin:0 0 6px}
+.res h5{margin:14px 0 6px;font-size:13px;color:var(--soft);font-weight:600}
+.res ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:15px}
+/* tabs */
+.tabs{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);height:calc(var(--tabh) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+.tabs button{border:0;background:none;display:grid;justify-items:center;align-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--soft)}
+.tabs button[aria-selected=true]{color:var(--rust)}
+/* sheet */
+.scrim{position:fixed;inset:0;z-index:50;background:rgb(20 12 8/.4);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(560px,100%);max-height:85svh;overflow:auto;background:var(--surface);border-radius:26px 26px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet ol{list-style:none;margin:10px 0 0;padding:0}
+.sheet li button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:14px;align-items:center;width:100%;padding:12px 4px;border-top:1px solid var(--line)}
+.n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;border:1.5px solid var(--line);color:var(--soft)}
+.n.d{background:var(--sage);border-color:var(--sage);color:#fff}.n.c{border-color:var(--rust);color:var(--rust)}
+.sheet li small{display:block;color:var(--soft);font-size:13px}
+.foot{font-size:13px;color:var(--soft);line-height:1.5}
+.foot button{border:0;background:none;color:var(--rust);font-weight:600;padding:8px 0;font-size:13px}
+/* desktop */
+@media(min-width:900px){
+ .tabs{display:none}
+ .views{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"steps temp" "check temp";gap:24px 32px;padding-top:20px;padding-bottom:48px}
+ .app[data-tab] #vSteps,.app[data-tab] #vCheck,.app[data-tab] #vTemp{display:grid}
+ #vSteps{grid-area:steps}#vCheck{grid-area:check}#vTemp{grid-area:temp;position:sticky;top:84px;align-self:start}
+ .actions{position:static;margin:0;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .actions .btn.pri{justify-self:start;padding:0 28px}
+ .step{padding:32px 34px 30px}
+ .hideD{display:none!important}
+ .checkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+}
+@media(max-width:899px){.hideM{display:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app" id="app" data-tab="steps">
+<header class="bar gut" id="bar"><div class="in">
+  <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 19C5 10 11 5 20 4c0 9-5 15-14 15"/><path d="M5 19l8-8"/></svg>Turkey Day</div>
+  <button class="pill" id="pill" aria-label="Oven timer and latest thigh temperature"><span class="dot" id="pDot"></span><b id="pClock">Not started</b><i></i><b id="pTemp">–°F</b></button>
+</div></header>
+<div class="toast" id="toast" role="alert" hidden><span id="toastText"></span><button id="toastOk">OK</button></div>
+
+<main class="views gut">
+  <section class="view" id="vSteps">
+    <button class="prog" id="progBtn" aria-label="Show all steps"><div class="segs" id="segs"></div><div class="lbl"><span>Step <b id="stepNo">1</b> of 8</span><span>All steps ›</span></div></button>
+    <article class="card step" id="stepCard"></article>
+    <div class="actions"><button class="btn sec" id="backBtn" aria-label="Previous step"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn pri" id="nextBtn">Mark done</button></div>
+  </section>
+
+  <section class="view" id="vCheck">
+    <h2 class="hideD">Photo check</h2>
+    <div class="card">
+      <div class="checkgrid">
+        <div style="display:grid;gap:14px">
+          <div><div class="lbl2 hideM" style="font-family:var(--serif);font-size:22px;font-weight:500">Photo check</div>
+            <p class="muted small" style="margin:4px 0 0">Take a picture and Claude tells you how it looks and what to adjust.</p></div>
+          <label class="sel" for="checkStep">Checking<select id="checkStep"></select></label>
+          <div class="frame" id="frame"></div>
+          <div class="btnrow" id="photoBtns"></div>
+        </div>
+        <div class="res" id="result"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="vTemp">
+    <h2 class="hideD">Thermometer</h2>
+    <div class="card dialcard"><div class="dial" id="dial" role="img"></div><p class="advice" id="advice"></p></div>
+    <div class="card">
+      <div class="clock"><div><div class="muted small">In the oven</div><div class="t" id="clock">0:00</div><div class="muted small" id="clockSub" style="margin-top:4px">Start when the turkey goes in</div></div><button class="btn sm pri" id="startBtn">Start</button></div>
+      <div class="track" aria-hidden="true"><div class="fill" id="fill"></div><div class="mark" style="left:66.6%"></div><span class="tk" style="left:0;transform:none">0</span><span class="tk" style="left:66.6%">1 hr check</span><span class="tk" style="left:100%;transform:translateX(-100%)">1½ hr</span></div>
+    </div>
+    <form class="card" id="tempForm">
+      <div class="lbl2">Log a reading</div>
+      <div class="seg" role="radiogroup" aria-label="Where you measured"><label><input type="radio" name="where" value="thigh" checked>Thigh</label><label><input type="radio" name="where" value="breast">Breast</label></div>
+      <div class="entry"><label class="num"><input id="tempIn" type="number" inputmode="numeric" min="32" max="230" placeholder="152" required aria-label="Temperature in °F"><span class="muted">°F</span></label><button class="btn pri" type="submit">Log</button></div>
+      <ul class="hist" id="hist"></ul>
+    </form>
+    <p class="foot">Times and temperatures from the Whole Foods 2026 Holiday Heating Instructions (Roasted Whole Turkey, "Whole Turkey for 8": 1–1½ hours at 350°F, 165°F internal). Ovens vary; the thermometer has the final say. Photo checks are a second opinion, not a safety test.<br><button id="resetBtn">Start over</button></p>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="steps" aria-selected="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>Steps</button>
+  <button role="tab" data-tab="check" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo check</button>
+  <button role="tab" data-tab="temp" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 10v6"/></svg>Thermometer</button>
+</nav>
+
+<div class="scrim" id="scrim" hidden><div class="sheet" role="dialog" aria-label="All steps"><div class="grab"></div><h2 style="font-size:24px">All steps</h2><ol id="sheetList"></ol></div></div>
+</div>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileUp" accept="image/*" hidden>
+
+<script>
+{
+const I={
+ clock:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ bulb:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+ cam:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ therm:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/></svg>',
+ chev:'<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
+ leaf:'<svg class="leaf" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M14 88C16 48 44 16 90 10C86 54 58 84 14 88Z"/><path d="M14 88L80 20M36 66l-6-20M36 66l20 4M52 49l-4-20M52 49l20 2M66 34l-1-14M66 34l14 0"/></svg>'
+};
+const STEPS=[
+ {id:'thaw',t:'Make sure it’s thawed and cold',when:'Before you start',
+  p:['It came refrigerated, which is what you want. If it was ever frozen, it has to thaw fully in the fridge first, about 2 days for this size. Never on the counter.'],
+  li:['Press the thigh: it should give, with no frozen core.','Look in the cavity: no ice crystals.'],
+  tip:'Keep it in the fridge until the oven is nearly hot. It shouldn’t sit out more than 30 minutes before going in.',photo:'Is it fully thawed?'},
+ {id:'preheat',t:'Preheat the oven to 350°F',when:'About 15 minutes',
+  p:['Move a rack to the lower third so the turkey sits in the middle of the oven, and let it heat fully before the bird goes in.'],
+  tip:'An oven thermometer helps. Many ovens run 15–25°F off, the usual reason reheating takes longer than expected.'},
+ {id:'unwrap',t:'Unwrap and set it in the pan',when:'While the oven heats',
+  p:['Remove all the plastic. Leave the oven-safe nylon truss on the legs, and set the turkey breast-side up in the roasting pan it came with.'],
+  li:['Add about ½ cup of broth or water to the pan to keep it moist (our suggestion).','If the skin is already deep brown, loosely tent the breast with foil for the first 45 minutes.'],
+  photo:'Is it set up right in the pan?'},
+ {id:'oven',t:'Into the oven',when:'0 min',w:'timer',
+  p:['Slide the pan onto the center rack, close the door and start the timer. You’ll get an alert at 1 hour for the first temperature check.'],
+  tip:'The sheet gives 1–1½ hours for a Whole Turkey for 8, which matches this 8.96 lb bird. Try not to open the door before the first check.'},
+ {id:'temp',t:'Check the temperature',when:'At 1 hour',w:'temp',
+  p:['Push the thermometer into the thickest part of the thigh, close to the body, without touching bone. Then check the thickest part of the breast.'],
+  li:['Target: 165°F in the thigh.','Under that? Back in. The coach tells you when to check again.'],
+  photo:'Is the thermometer in the right spot?'},
+ {id:'skin',t:'Check the skin',when:'Once it hits 165°F',
+  p:['The skin should look golden brown, dry and crisp, not pale or wet.'],
+  li:['Pale but already at 165°F: remove any foil and give it 5–10 more minutes, watching closely.','Getting too dark before 165°F: tent loosely with foil and keep going.'],
+  photo:'Does the skin look done?'},
+ {id:'rest',t:'Rest for 15 minutes',when:'Out of the oven',w:'rest',
+  p:['Set the pan on the counter, tent loosely with foil and let it rest so the juices settle. The temperature may climb a few degrees.'],
+  tip:'Save the pan juices for gravy or to spoon over the slices.'},
+ {id:'carve',t:'Carve and serve',when:'After resting',
+  p:['Snip off the nylon truss. Take off the legs and thighs first, then slice the breast across the grain.'],
+  li:['Juices should run clear. A faint pink near the bone can be normal in roasted turkey; trust the 165°F reading.','Refrigerate leftovers within 2 hours.'],
+  photo:'Does the carved meat look right?'}
+];
+const KEY='turkeyCoach.v2';
+const fresh=()=>({cur:0,done:[],start:null,temps:[],restStart:null,recheckAt:null,alerted:{},tab:'steps',check:'skin'});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mins=()=>S.start?(Date.now()-S.start)/60000:0;
+const fmt=m=>{const t=Math.max(0,Math.floor(m*60)),h=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60;return h?`${h}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${mm}:${String(ss).padStart(2,'0')}`};
+const lastThigh=()=>{const t=S.temps.filter(x=>x.where==='thigh');return t.length?t[t.length-1]:null};
+const reached=()=>{const l=lastThigh();return !!(l&&l.f>=165)};
+const zone=f=>f>=165?'var(--sage)':f>=140?'var(--ochre)':'var(--slate)';
+function advise(f){
+  if(f>=185)return{msg:'Plenty hot. Take it out now and rest; spoon pan juices over the slices.',re:0};
+  if(f>=165)return{msg:'Done. Take it out and let it rest 15 minutes.',re:0};
+  if(f>=160)return{msg:'Almost there. Check again in 5 minutes.',re:5};
+  if(f>=140)return{msg:'Close. Check again in 10 minutes, and tent with foil if the skin is darkening.',re:10};
+  if(f>=100)return{msg:'Warming through. Check again in 15 minutes.',re:15};
+  return{msg:'Still cold inside. Make sure the probe is in the thickest part, then check again in 15 minutes.',re:15};
+}
+
+/* tabs */
+function setTab(t){S.tab=t;$('app').dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));save();window.scrollTo({top:0})}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$('pill').onclick=()=>{if(matchMedia('(min-width:900px)').matches)$('vTemp').scrollIntoView({behavior:'smooth'});else setTab('temp')};
+addEventListener('scroll',()=>$('bar').classList.toggle('scrolled',scrollY>4),{passive:true});
+
+/* dial */
+const LO=40,HI=200,A0=135,SW=270;
+const ang=f=>A0+(Math.min(HI,Math.max(LO,f))-LO)/(HI-LO)*SW;
+const pt=(a,r)=>{const t=a*Math.PI/180;return[(150+r*Math.cos(t)).toFixed(1),(150+r*Math.sin(t)).toFixed(1)]};
+const arc=(f1,f2,r)=>{const[a,b]=pt(ang(f1),r),[c,d]=pt(ang(f2),r);return`M${a} ${b}A${r} ${r} 0 ${ang(f2)-ang(f1)>180?1:0} 1 ${c} ${d}`};
+function drawDial(){
+  const lt=lastThigh(),f=lt?lt.f:null;
+  let t='';
+  for(let v=LO;v<=HI;v+=5){const big=v%20===0,[a,b]=pt(ang(v),101),[c,d]=pt(ang(v),big?92:96);t+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--soft)" stroke-opacity="${big?.8:.35}" stroke-width="${big?1.5:1}"/>`;
+    if(big&&v>LO&&v<HI){const[x,y]=pt(ang(v),78);t+=`<text x="${x}" y="${+y+4}" text-anchor="middle" font-size="12" fill="var(--soft)" font-family="Inter">${v}</text>`}}
+  const [mx,my]=pt(ang(165),118),[m1,m2]=pt(ang(165),106),[m3,m4]=pt(ang(165),128);
+  const end=f==null?null:pt(ang(f),116);
+  $('dial').innerHTML=`<svg viewBox="0 0 300 300" aria-hidden="true">
+   <path d="${arc(LO,140,128)}" stroke="var(--slate)" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>
+   <path d="${arc(140,165,128)}" stroke="var(--ochre)" stroke-width="2.5" fill="none" opacity=".9"/>
+   <path d="${arc(165,HI,128)}" stroke="var(--sage)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+   <path d="${arc(LO,HI,116)}" stroke="var(--sunk)" stroke-width="12" fill="none" stroke-linecap="round"/>
+   ${f!=null&&f>LO?`<path d="${arc(LO,f,116)}" stroke="${zone(f)}" stroke-width="12" fill="none" stroke-linecap="round"/>`:''}
+   ${end?`<circle cx="${end[0]}" cy="${end[1]}" r="9" fill="var(--surface)" stroke="${zone(f)}" stroke-width="3"/>`:''}
+   <line x1="${m1}" y1="${m2}" x2="${m3}" y2="${m4}" stroke="var(--ink)" stroke-width="2"/>
+   ${t}
+   <text x="150" y="160" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="58" font-weight="500" fill="var(--ink)" letter-spacing="-2">${f==null?'––':f+'°'}</text>
+   <text x="150" y="186" text-anchor="middle" font-size="13" fill="var(--soft)" font-family="Inter">${f==null?'No reading yet':'Thigh · '+esc(lt.at)}</text>
+   <text x="150" y="262" text-anchor="middle" font-size="13" fill="var(--soft)" font-family="Inter">Target <tspan fill="var(--sage)" font-weight="600">165°F</tspan></text></svg>`;
+  $('dial').setAttribute('aria-label',f==null?'Thermometer dial, no reading yet':`Latest thigh reading ${f}°F, target 165°F`);
+  $('advice').textContent=f==null?'Log your first reading at the 1 hour mark.':advise(f).msg;
+  $('advice').style.color=f==null?'var(--soft)':'var(--ink)';
+  $('pTemp').textContent=f==null?'–°F':f+'°F';
+  $('hist').innerHTML=S.temps.slice(-6).reverse().map(x=>`<li><span>${x.where==='thigh'?'Thigh':'Breast'}<span class="muted"> · ${esc(x.at)}</span></span><span><b style="color:${zone(x.f)}">${esc(x.f)}°</b></span></li>`).join('');
+}
+
+/* alerts */
+let actx=null;
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=740;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,actx.currentTime);
+  [0,.4,.8].forEach(t=>{g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+t+.03);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.3)});o.start();o.stop(actx.currentTime+1.2)}catch(e){}}
+function alertMe(k,txt){if(S.alerted[k])return;S.alerted[k]=1;save();$('toastText').textContent=txt;$('toast').hidden=false;beep()}
+$('toastOk').onclick=()=>{$('toast').hidden=true};
+function tick(){
+  const m=mins(),on=!!S.start,done=reached();
+  $('clock').textContent=fmt(m);$('pClock').textContent=on?fmt(m):'Not started';$('pDot').className='dot'+(on&&!done?' live':'');
+  $('fill').style.width=Math.min(100,m/90*100)+'%';
+  let sub='Start when the turkey goes in';
+  if(on){sub=done?'Reached 165°F':S.recheckAt?(Date.now()<S.recheckAt?'Next check in '+fmt((S.recheckAt-Date.now())/60000):'Time to check again'):(m<60?'First check in '+fmt(60-m):'Check the temperature now')}
+  $('clockSub').textContent=sub;
+  $('startBtn').textContent=on?'Stop':'Start';$('startBtn').className='btn sm '+(on?'sec':'pri');
+  const sw=$('stepTimer');if(sw)sw.textContent=fmt(m);
+  if(on&&!done&&m>=60)alertMe('hr1','One hour in. Time for the first temperature check.');
+  if(on&&!done&&S.recheckAt&&Date.now()>=S.recheckAt)alertMe('re'+S.recheckAt,'Time to check the temperature again.');
+  if(on&&!done&&m>=100)alertMe('long','Past 1 hr 40 min without 165°F. Check the probe is in the thickest part of the thigh and the oven is really at 350°F.');
+  const r=$('restClock');
+  if(r){if(S.restStart){const left=15-(Date.now()-S.restStart)/60000;r.textContent=left>0?fmt(left):'Ready';if(left<=0)alertMe('rest','Resting is done. Time to carve.')}else r.textContent='15:00'}
+}
+function toggleTimer(){beep();if(S.start){S.start=null;S.recheckAt=null;S.alerted={}}else{S.start=Date.now();S.alerted={};if(!S.done.includes('oven'))S.done.push('oven');if(S.cur<=3)S.cur=4}save();renderStep();tick()}
+$('startBtn').onclick=toggleTimer;
+$('tempForm').addEventListener('submit',e=>{e.preventDefault();
+  const f=Math.round(+$('tempIn').value);if(!f)return;const where=document.querySelector('input[name=where]:checked').value;
+  S.temps.push({f,where,at:S.start?Math.round(mins())+' min':new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})});
+  if(where==='thigh'){const a=advise(f);S.recheckAt=a.re?Date.now()+a.re*60000:null;if(f>=165&&!S.done.includes('temp')){S.done.push('temp');if(S.cur<=4)S.cur=5}}
+  $('tempIn').value='';$('tempIn').blur();save();drawDial();renderStep();tick()});
+$('resetBtn').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase all progress';return}
+  S=fresh();delete b.dataset.sure;b.textContent='Start over';save();drawDial();renderStep();renderCheck();setTab('steps')};
+
+/* steps */
+function renderStep(){
+  const s=STEPS[S.cur],done=S.done.includes(s.id);
+  $('segs').innerHTML=STEPS.map((x,i)=>`<span class="${i===S.cur?'c':S.done.includes(x.id)?'d':''}"></span>`).join('');
+  $('stepNo').textContent=S.cur+1;
+  let w='';
+  if(s.w==='timer')w=`<div class="widget"><div><div class="muted small">Oven timer</div><div class="v" id="stepTimer">0:00</div></div><button class="btn sm ${S.start?'sec':'pri'}" data-act="timer">${S.start?'Stop':'Start timer'}</button></div>`;
+  if(s.w==='temp'){const l=lastThigh();w=`<button class="linkrow" data-act="temp"><span class="ic">${I.therm}</span><span><b>${l?'Latest thigh: '+l.f+'°F':'Log a reading'}</b><span class="muted small">${l?esc(advise(l.f).msg):'Open the thermometer'}</span></span>${I.chev}</button>`}
+  if(s.w==='rest')w=`<div class="widget"><div><div class="muted small">Resting</div><div class="v" id="restClock">15:00</div></div><button class="btn sm ${S.restStart?'sec':'pri'}" data-act="rest">${S.restStart?'Restart':'Start rest'}</button></div>`;
+  const ph=s.photo?`<button class="linkrow hideD" data-act="photo"><span class="ic">${I.cam}</span><span><b>Photo check</b><span class="muted small">${esc(s.photo)}</span></span>${I.chev}</button>`:'';
+  $('stepCard').innerHTML=`${I.leaf}<span class="when">${I.clock}${s.when}</span><h3>${s.t}</h3>${s.p.map(x=>`<p>${x}</p>`).join('')}${s.li?`<ul>${s.li.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${s.tip?`<div class="tip">${I.bulb}<span>${s.tip}</span></div>`:''}${w}${ph}`;
+  $('backBtn').disabled=S.cur===0;$('backBtn').style.opacity=S.cur===0?.4:1;
+  $('nextBtn').textContent=S.cur===STEPS.length-1?(done?'All done. Enjoy!':'Finish'):(done?'Next step':'Mark done');
+  $('sheetList').innerHTML=STEPS.map((x,i)=>`<li><button data-go="${i}"><span class="n ${S.done.includes(x.id)?'d':i===S.cur?'c':''}">${S.done.includes(x.id)?'✓':i+1}</span><span>${x.t}<small>${x.when}</small></span></button></li>`).join('');
+  if(STEPS[S.cur].photo&&S.check!==s.id&&!photo[S.check]?.url){S.check=s.id;renderCheck()}
+  tick();
+}
+$('stepCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='timer')toggleTimer();
+  if(a==='temp')$('pill').click();
+  if(a==='rest'){beep();S.restStart=Date.now();delete S.alerted.rest;save();renderStep()}
+  if(a==='photo'){S.check=STEPS[S.cur].id;renderCheck();setTab('check')}});
+$('nextBtn').onclick=()=>{const s=STEPS[S.cur];if(!S.done.includes(s.id))S.done.push(s.id);if(S.cur<STEPS.length-1)S.cur++;save();renderStep();if(!matchMedia('(min-width:900px)').matches)scrollTo({top:0,behavior:'smooth'})};
+$('backBtn').onclick=()=>{if(S.cur>0){S.cur--;save();renderStep()}};
+$('progBtn').onclick=()=>{$('scrim').hidden=false};
+$('scrim').onclick=e=>{const g=e.target.closest('[data-go]');if(g){S.cur=+g.dataset.go;save();renderStep()}if(g||e.target===$('scrim'))$('scrim').hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('scrim').hidden=true});
+
+/* photo check */
+const photo={};let sample=null,canImg=false;const touch=matchMedia('(pointer:coarse)').matches;
+const PSTEPS=STEPS.filter(s=>s.photo);
+$('checkStep').innerHTML=PSTEPS.map(s=>`<option value="${s.id}">${esc(s.photo)}</option>`).join('');
+$('checkStep').onchange=e=>{S.check=e.target.value;save();renderCheck()};
+function renderCheck(){
+  if(!PSTEPS.some(s=>s.id===S.check))S.check='skin';
+  $('checkStep').value=S.check;
+  const ph=photo[S.check]||{},fr=$('frame');
+  fr.className='frame'+(ph.url?' has':'');
+  fr.innerHTML=ph.url?`<img src="${ph.url}" alt="Your photo">${ph.status==='busy'?'<div class="scan"></div>':''}`:`<div class="ph">${I.cam.replace('22','34').replace('22','34')}<span>${touch?'Take a photo of the turkey':'Drop a photo here, or choose one'}</span></div>`;
+  $('photoBtns').innerHTML=(touch?`<button class="btn pri" data-pick="cam">${I.cam}Take photo</button><button class="btn sec" data-pick="up">Choose photo</button>`:`<button class="btn pri" data-pick="up">${ph.url?'Choose another photo':'Choose photo'}</button>`);
+  let r='';
+  if(ph.status==='busy')r='<h4>Looking closely…</h4><p class="muted small">This usually takes 10–30 seconds.</p>';
+  else if(ph.status==='err')r=`<h4>Couldn’t check that photo</h4><p class="muted small">${esc(ph.err)}</p>`;
+  else if(ph.result){const x=ph.result,c={good:'var(--sage)',adjust:'var(--ochre)',stop:'var(--rust)'}[x.verdict]||'var(--soft)',l={good:'Looks good',adjust:'Adjust',stop:'Fix this first'}[x.verdict]||'Note';
+    r=`<div class="verdict"><span class="badge" style="color:${c};background:color-mix(in srgb,${c} 14%,transparent)">${l}</span></div><h4>${esc(x.headline||'')}</h4>
+     ${(x.observations||[]).length?`<h5>What I see</h5><ul>${x.observations.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:''}
+     ${(x.actions||[]).length?`<h5>What to do</h5><ul>${x.actions.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:''}`}
+  else if(ph.url&&!(sample&&canImg))r='<p class="muted small">Photo checks work when this page is opened in Claude with Claude access allowed.</p>';
+  else r=`<div class="hideM"><h4 style="color:var(--soft);font-weight:400">${esc(STEPS.find(s=>s.id===S.check).photo)}</h4><p class="muted small">You’ll get a verdict, what Claude sees, and specific adjustments with times and temperatures.</p></div>`;
+  $('result').innerHTML=r;$('result').hidden=!r;
+}
+$('photoBtns').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const inp=$(b.dataset.pick==='cam'?'fileCam':'fileUp');inp.value='';inp.click()});
+['fileCam','fileUp'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(S.check,f)}));
+const fr=$('frame');
+fr.addEventListener('dragover',e=>{e.preventDefault();fr.classList.add('over')});
+fr.addEventListener('dragleave',()=>fr.classList.remove('over'));
+fr.addEventListener('drop',e=>{e.preventDefault();fr.classList.remove('over');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))analyze(S.check,f)});
+const ERR={not_granted:'Claude access wasn’t allowed for this page, so photo checks are off.',rate_limited:'Too many checks just now. Wait a minute and try again.',image_rejected:'That image couldn’t be read. Try a JPG or PNG.',images_unavailable:'This view can’t send photos to Claude.',refused:'Claude couldn’t assess that photo. Try another angle.',invalid_json:'The answer came back garbled. Try again.',session_expired:'Please sign in to Claude again.'};
+async function analyze(id,file){
+  const s=STEPS.find(x=>x.id===id);
+  if(photo[id]?.url)URL.revokeObjectURL(photo[id].url);
+  photo[id]={url:URL.createObjectURL(file),status:sample&&canImg?'busy':null};renderCheck();
+  if(!sample||!canImg)return;
+  const temps=S.temps.length?S.temps.map(t=>`${t.where} ${t.f}°F at ${t.at}`).join('; '):'none yet';
+  const prompt=`You are a calm, practical holiday cooking coach looking at a photo from a home cook.
+They are REHEATING a fully cooked, store-bought Diestel Oven Roasted whole turkey (8.96 lb) from Whole Foods.
+Store instructions: remove packaging, leave the oven-safe nylon truss on the legs, place breast-up in the provided roasting pan, heat in a preheated 350°F oven for 1 to 1.5 hours until the thickest part of the thigh (not touching bone) reads 165°F and the skin is golden brown, then rest 15 minutes before carving.
+Current step: "${s.t}". The question for this photo: "${s.photo}".
+Time in oven so far: ${S.start?Math.round(mins())+' minutes':'not started'}. Thermometer readings logged: ${temps}.
+Judge only what the photo shows (colour, browning, dryness, setup, thermometer placement, thaw state, carved meat) and relate it to this step. You cannot read internal temperature from a photo, so never declare it safe without a 165°F reading; say so if relevant. If the photo is not of a turkey or is unclear, say what photo would help.
+Reply with only JSON: {"verdict":"good"|"adjust"|"stop","headline":"one short sentence","observations":["2-4 short points"],"actions":["1-4 concrete next steps with times or temperatures"]}`;
+  try{const r=await sample.json(prompt,{images:file});photo[id].result=r&&typeof r==='object'?r:{verdict:'adjust',headline:String(r)};photo[id].status=null}
+  catch(e){photo[id].status='err';photo[id].err=ERR[e&&e.code]||'Something went wrong reaching Claude. Try again in a moment.'}
+  if(S.check===id)renderCheck();
+}
+
+setTab(S.tab||'steps');drawDial();renderStep();renderCheck();setInterval(tick,1000);
+(async()=>{try{sample=await window.claude?.use?.('sample');if(sample){const l=await sample.limits().catch(()=>null);canImg=!!l?.images}}catch(e){sample=null}renderCheck()})();
+}
+</script>
